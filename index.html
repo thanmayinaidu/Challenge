@@ -13,6 +13,13 @@
       --white: #fff;
     }
 
+    [data-theme="dark"] {
+      --bg-color: #1e1e2f;
+      --text-color: #f0f0f0;
+      --sidebar-color: #111827;
+      --white: #2d3748;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -25,6 +32,7 @@
       min-height: 100vh;
       background-color: var(--bg-color);
       color: var(--text-color);
+      transition: all 0.3s ease;
     }
 
     /* Sidebar */
@@ -51,7 +59,8 @@
       transition: background 0.3s;
     }
 
-    .sidebar a:hover {
+    .sidebar a:hover,
+    .sidebar a.active {
       background-color: #34495e;
     }
 
@@ -87,6 +96,11 @@
       border-radius: 10px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.1);
       min-width: 200px;
+      transition: transform 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
     }
 
     .card h3 {
@@ -118,6 +132,36 @@
       background-color: #f4f4f4;
     }
 
+    .filter {
+      margin-bottom: 15px;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .menu-item {
+      background: var(--white);
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .menu-item h4 {
+      margin-bottom: 8px;
+    }
+
+    .theme-toggle {
+      cursor: pointer;
+      background: var(--primary-color);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: none;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
       .sidebar {
@@ -139,50 +183,73 @@
 <body>
   <div class="sidebar">
     <h2>🍽️ MyRestaurant</h2>
-    <a href="#">Dashboard</a>
-    <a href="#">Orders</a>
-    <a href="#">Menu</a>
-    <a href="#">Reservations</a>
-    <a href="#">Customers</a>
-    <a href="#">Settings</a>
+    <a href="#" class="active" data-page="dashboard">Dashboard</a>
+    <a href="#" data-page="orders">Orders</a>
+    <a href="#" data-page="menu">Menu</a>
+    <a href="#" data-page="settings">Settings</a>
   </div>
 
   <div class="main">
-    <div class="header">
-      <h1>Dashboard</h1>
-      <div id="date"></div>
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="page">
+      <div class="header">
+        <h1>Dashboard</h1>
+        <div id="date"></div>
+      </div>
+
+      <div class="stats">
+        <div class="card">
+          <h3>Total Orders</h3>
+          <p id="ordersCount">0</p>
+        </div>
+        <div class="card">
+          <h3>Revenue</h3>
+          <p id="revenue">$0.00</p>
+        </div>
+        <div class="card">
+          <h3>New Customers</h3>
+          <p id="customers">0</p>
+        </div>
+      </div>
     </div>
 
-    <div class="stats">
-      <div class="card">
-        <h3>Total Orders</h3>
-        <p id="ordersCount">0</p>
+    <!-- Orders Page -->
+    <div id="ordersPage" class="page" style="display:none;">
+      <div class="header">
+        <h1>Orders</h1>
+        <select id="statusFilter" class="filter">
+          <option value="All">All</option>
+          <option value="Preparing">Preparing</option>
+          <option value="Served">Served</option>
+          <option value="Completed">Completed</option>
+        </select>
       </div>
-      <div class="card">
-        <h3>Revenue</h3>
-        <p id="revenue">$0.00</p>
-      </div>
-      <div class="card">
-        <h3>New Customers</h3>
-        <p id="customers">0</p>
-      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Table</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Update</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTable"></tbody>
+      </table>
     </div>
 
-    <h2 style="margin-bottom: 15px;">Recent Orders</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Order ID</th>
-          <th>Table</th>
-          <th>Items</th>
-          <th>Total</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody id="ordersTable">
-        <!-- Orders will be inserted here via JS -->
-      </tbody>
-    </table>
+    <!-- Menu Page -->
+    <div id="menuPage" class="page" style="display:none;">
+      <div class="header"><h1>Menu</h1></div>
+      <div class="menu-grid" id="menuList"></div>
+    </div>
+
+    <!-- Settings Page -->
+    <div id="settingsPage" class="page" style="display:none;">
+      <div class="header"><h1>Settings</h1></div>
+      <button id="themeToggle" class="theme-toggle">Toggle Theme</button>
+    </div>
   </div>
 
   <script>
@@ -197,7 +264,15 @@
       { id: 'R1001', table: 3, items: 'Pizza, Coke', total: 25.50, status: 'Completed' },
       { id: 'R1002', table: 5, items: 'Burger, Fries', total: 18.00, status: 'Preparing' },
       { id: 'R1003', table: 2, items: 'Pasta, Wine', total: 40.25, status: 'Served' },
-      { id: 'R1004', table: 1, items: 'Salad, Juice', total: 15.75, status: 'Completed' },
+      { id: 'R1004', table: 1, items: 'Salad, Juice', total: 15.75, status: 'Preparing' },
+    ];
+
+    const menuItems = [
+      { name: "Margherita Pizza", price: 12.99 },
+      { name: "Cheeseburger", price: 9.99 },
+      { name: "Pasta Alfredo", price: 14.99 },
+      { name: "Caesar Salad", price: 8.50 },
+      { name: "Grilled Salmon", price: 18.75 }
     ];
 
     // Insert stats
@@ -205,25 +280,74 @@
     document.getElementById('revenue').textContent = `$${stats.revenue.toFixed(2)}`;
     document.getElementById('customers').textContent = stats.customers;
 
-    // Insert table rows
-    const ordersTable = document.getElementById('ordersTable');
-    orders.forEach(order => {
-      const row = document.createElement('tr');
-      row.innerHTML = `
-        <td>${order.id}</td>
-        <td>${order.table}</td>
-        <td>${order.items}</td>
-        <td>$${order.total.toFixed(2)}</td>
-        <td>${order.status}</td>
-      `;
-      ordersTable.appendChild(row);
+    // Render Orders
+    function renderOrders(filter = "All") {
+      const ordersTable = document.getElementById('ordersTable');
+      ordersTable.innerHTML = "";
+      orders.filter(o => filter === "All" || o.status === filter)
+        .forEach(order => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${order.id}</td>
+            <td>${order.table}</td>
+            <td>${order.items}</td>
+            <td>$${order.total.toFixed(2)}</td>
+            <td>${order.status}</td>
+            <td>
+              <select onchange="updateOrder('${order.id}', this.value)">
+                <option ${order.status==="Preparing"?"selected":""}>Preparing</option>
+                <option ${order.status==="Served"?"selected":""}>Served</option>
+                <option ${order.status==="Completed"?"selected":""}>Completed</option>
+              </select>
+            </td>
+          `;
+          ordersTable.appendChild(row);
+        });
+    }
+
+    function updateOrder(id, newStatus) {
+      const order = orders.find(o => o.id === id);
+      if (order) order.status = newStatus;
+      renderOrders(document.getElementById("statusFilter").value);
+    }
+
+    // Render Menu
+    const menuList = document.getElementById("menuList");
+    menuItems.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "menu-item";
+      div.innerHTML = `<h4>${item.name}</h4><p>$${item.price.toFixed(2)}</p>`;
+      menuList.appendChild(div);
     });
 
-    // Show current date
+    // Date
     const dateEl = document.getElementById("date");
     const today = new Date();
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
     dateEl.textContent = today.toLocaleDateString(undefined, options);
+
+    // Sidebar Navigation
+    const pages = document.querySelectorAll(".page");
+    document.querySelectorAll(".sidebar a").forEach(link => {
+      link.addEventListener("click", e => {
+        e.preventDefault();
+        document.querySelectorAll(".sidebar a").forEach(l => l.classList.remove("active"));
+        link.classList.add("active");
+        pages.forEach(p => p.style.display = "none");
+        document.getElementById(link.dataset.page+"Page").style.display = "block";
+        if (link.dataset.page === "orders") renderOrders();
+      });
+    });
+
+    // Filter
+    document.getElementById("statusFilter").addEventListener("change", e => {
+      renderOrders(e.target.value);
+    });
+
+    // Theme Toggle
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      document.body.dataset.theme = document.body.dataset.theme === "dark" ? "light" : "dark";
+    });
   </script>
 </body>
 </html>
